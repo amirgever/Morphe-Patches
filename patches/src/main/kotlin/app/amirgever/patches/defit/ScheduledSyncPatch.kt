@@ -22,9 +22,11 @@ private val scheduleManifest = resourcePatch {
                 setAttribute("android:name", RECEIVER)
                 setAttribute("android:exported", "false")
                 appendChild(doc.createElement("intent-filter").apply {
-                    appendChild(doc.createElement("action").apply {
-                        setAttribute("android:name", "android.intent.action.BOOT_COMPLETED")
-                    })
+                    for (action in listOf("BOOT_COMPLETED", "TIMEZONE_CHANGED", "TIME_SET", "MY_PACKAGE_REPLACED")) {
+                        appendChild(doc.createElement("action").apply {
+                            setAttribute("android:name", "android.intent.action.$action")
+                        })
+                    }
                 })
             })
         }
@@ -34,7 +36,7 @@ private val scheduleManifest = resourcePatch {
 @Suppress("unused")
 val scheduledSyncPatch = bytecodePatch(
     name = "Scheduled Sync",
-    description = "Repeat sync every N hours or days and stop after a duration or distance.",
+    description = "Schedule daily, weekly or custom syncs with a time or distance limit.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_DEFIT)

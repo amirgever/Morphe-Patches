@@ -1,58 +1,126 @@
-name: Release
-
+name: DeFit upstream sync
 on:
+  schedule:
+    - cron: '17 */6 * * *'
   workflow_dispatch:
-  push:
+    inputs:
+      verify:
+        description: Rebuild and test even when upstream is unchanged
+        type: boolean
+        default: true
+
+concurrency:
+  group: defit-release
+  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
-  release:
-    name: Release
-    permissions:
-      contents: write
-      packages: write
-      id-token: write
-      attestations: write
+  check:
+    if: github.ref == 'refs/heads/main' && github.repository == 'amirgever/Morphe-Patches'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      changed: ${{ steps.import.outputs.changed }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Setup Java
-        uses: actions/setup-java@v6.1.0
+          persist-credentials: false
+      - name: Compare stable releases and merge only DeFit
+        id: import
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH=scripts python3 tests/upstream_test.py
+          repo=Dan1elTheMan1el/Morphe-Patches
+          tag=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
+          git fetch --no-tags "https://github.com/$repo.git" "refs/tags/$tag"
+          sha=$(git rev-parse 'FETCH_HEAD^{commit}')
+          git merge-base --is-ancestor "$(cat .github/defit-upstream)" "$sha"
+          changed=$(python3 scripts/upstream.py "$sha")
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "Upstream $tag ($sha), DeFit changes: $changed" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$changed" = true ]; then
+            python3 scripts/release.py --bump
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.import.outputs.changed == 'true' || inputs.verify
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '21'
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Test scheduler, build, inspect catalog and patch fixture
+        if: steps.import.outputs.changed == 'true' || inputs.verify
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          bash scripts/build.sh
+      - name: Package validated changes
+        if: steps.import.outputs.changed == 'true'
+        run: |
+          git add -A -- patches/src .github/defit-upstream gradle.properties README.md CHANGELOG.md patches-list.json patches-bundle.json
+          git diff --cached --binary > changes.diff
+      - uses: actions/upload-artifact@v4
+        if: steps.import.outputs.changed == 'true'
         with:
-          node-version: 'lts/*'
-          cache: 'npm'
+          name: release
+          path: |
+            changes.diff
+            defit.mpp
+          if-no-files-found: error
+          retention-days: 3
 
-      - name: Install dependencies
-        run: npm install
-
-      # Semantic release runs its own Gradle build command.
-      # Only dev and main branch will generate a release as specified by .releaserc
-      - name: Release
-        uses: cycjimmy/semantic-release-action@v8
-        id: release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Attest
-        if: steps.release.outputs.new_release_published == 'true'
-        uses: actions/attest-build-provenance@v4
+  publish:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
         with:
-          subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
-          subject-path: patches/build/libs/patches-*.mpp
-
-      # Always verify compilation when semantic-release did not publish a release.
-      # This covers non-main/dev branches, chore commits, docs commits, etc.
-      - name: Verify project compiles
-        if: steps.release.outputs.new_release_published != 'true'
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - name: Publish one bundle and advance both channels
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git apply --index dist/changes.diff
+          python3 - <<'PY'
+          import subprocess, re
+          for path in subprocess.check_output(['git','diff','--cached','--name-only','-z']).decode().split('\0'):
+              if not path: continue
+              assert path in ('.github/defit-upstream','gradle.properties','README.md','CHANGELOG.md','patches-list.json','patches-bundle.json') or path.startswith(('patches/src/main/kotlin/app/amirgever/patches/defit/','patches/src/extension/java/app/amirgever/patches/defit/','patches/src/main/resources/defit/')),path
+          PY
+          version=$(jq -er .version patches-bundle.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update DeFit from upstream for v$version"
+          git push --atomic --dry-run origin HEAD:main HEAD:dev
+          git push origin "HEAD:refs/tags/v$version"
+          gh release create "v$version" dist/defit.mpp --verify-tag --title "amirgever - DeFit $version" \
+            --notes "DeFit changes from DanielTheManiel at $(cat .github/defit-upstream), with Scheduled Sync by amirgever."
+          gh release download "v$version" -p defit.mpp -D verified
+          cmp dist/defit.mpp verified/defit.mpp
+          git push --atomic origin HEAD:main HEAD:dev
+
+  report:
+    needs: [check, publish]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title='DeFit upstream sync needs attention'
+          issue=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --json number,title --jq '.[] | select(.title=="DeFit upstream sync needs attention") | .number' | head -1)
+          if [ -z "$issue" ]; then
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "Check the [failed sync run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) before retrying."
+          fi
