@@ -1,4 +1,4 @@
-rootProject.name = "danielthemaniel-morphe-patches"
+rootProject.name = "amirgever-defit"
 
 pluginManagement {
     repositories {

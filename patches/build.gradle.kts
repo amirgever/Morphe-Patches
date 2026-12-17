@@ -4,16 +4,16 @@ import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import org.gradle.api.tasks.compile.JavaCompile
 
-group = "app.danielthemaniel"
+group = "app.amirgever"
 
 patches {
     about {
-        name = "DanielTheManiel's Morphe Patches"
-        description = "New phone, who dis"
+        name = "amirgever - DeFit"
+        description = "DeFit patches with scheduled sync"
         source = "github"
-        author = "DanielTheManiel"
-        contact = "https://github.com/Dan1elTheMan1el"
-        website = "https://github.com/Dan1elTheMan1el/Morphe-Patches"
+        author = "amirgever"
+        contact = "https://github.com/amirgever"
+        website = "https://github.com/amirgever/Morphe-Patches"
         license = "GPLv3"
     }
 }
@@ -30,7 +30,7 @@ dependencies {
 // ---------------------------------------------------------------------------------------------
 // Extensions
 //
-// Every folder  src/extension/java/app/danielthemaniel/patches/<app>/extension/
+// Every folder  src/extension/java/app/amirgever/patches/<app>/extension/
 // is compiled and dexed into  extensions/<app>.dex  inside the .mpp.
 // A patch loads it with  extendWith("extensions/<app>.dex").
 //
@@ -48,7 +48,7 @@ val androidJar: File = run {
     file("$sdkRoot/platforms/android-36/android.jar")
 }
 
-val extensionPackageDir = "app/danielthemaniel/patches"
+val extensionPackageDir = "app/amirgever/patches"
 val extensionSourceRoot = file("src/extension/java")
 val extensionDexOutput = layout.buildDirectory.dir("generated/extension-dex")
 
