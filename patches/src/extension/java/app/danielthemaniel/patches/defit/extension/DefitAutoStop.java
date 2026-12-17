@@ -146,7 +146,8 @@ public final class DefitAutoStop {
     public static void enforce(Context ctx) {
         try {
             SharedPreferences sp = prefs(ctx);
-            float km = sp.getFloat(KEY_KM, 0f);
+            SyncSchedule.checkTime(ctx);
+            float km = SyncSchedule.target(ctx, sp.getFloat(KEY_KM, 0f));
             if (km <= 0f) {
                 return;
             }
@@ -176,6 +177,7 @@ public final class DefitAutoStop {
             } catch (Throwable ignored) {
             }
 
+            SyncSchedule.finish(ctx);
             showDoneNotification(ctx, meters / 1000f);
         } catch (Throwable ignored) {
         }
@@ -219,7 +221,7 @@ public final class DefitAutoStop {
         try {
             SharedPreferences sp = prefs(ctx);
             float km = sp.getFloat(KEY_DISTANCE_M, 0f) / 1000f;
-            float target = sp.getFloat(KEY_KM, 0f);
+            float target = SyncSchedule.target(ctx, sp.getFloat(KEY_KM, 0f));
             if (target > 0f) {
                 return String.format("Session distance: %.2f / %s km", km, formatKm(target));
             }

@@ -1,3 +1,17 @@
+# DeFit Scheduled Sync
+
+[Add this fork to Morphe](https://morphe.software/add-source?github=amirgever/Morphe-Patches) or [download the DeFit-only bundle](https://github.com/amirgever/Morphe-Patches/releases/download/v1.11.1/defit.mpp). The remaining catalog below describes upstream.
+
+1. Patch DeFit 0.8.2a with **Scheduled Sync**. Complete sign-in and verify manual sync first.
+2. Tap **Schedule…** beside the manual kilometer field. Choose hours or days between starts and hours or kilometers per session. For example, enter 6 hours and 2 km to start every six hours and stop at the first distance update at or above 2 km.
+3. Tap **Save**. If Android asks for Alarms & reminders access, allow it, return and save again.
+
+Scheduling starts off. The first start is one interval after saving. Intervals range from 0.25 hours to 365 days. Timed runs must be at least one minute and shorter than the interval. Android may delay alarms. Starts during an active sync are skipped. Saving a replacement or tapping **Disable** ends a running scheduled session. The separate manual distance field applies to manual sessions.
+
+The bundle was built with Morphe Desktop 2.7.0 libraries. Testing covered patch application on the upstream modified 0.8.2a APK and isolated Android timer and distance tests. Live fitness account syncing and experimental 0.9.3 remain unverified.
+
+---
+
 # DanielTheManiel's Morphe Patches
 
 Pokémon GO related patches for apps I use. Made with the help of AI.
