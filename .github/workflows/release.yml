@@ -50,6 +50,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: android-actions/setup-android@v3
+        if: steps.import.outputs.changed == 'true' || inputs.verify
       - name: Test scheduler, build, inspect catalog and patch fixture
         if: steps.import.outputs.changed == 'true' || inputs.verify
         run: |
