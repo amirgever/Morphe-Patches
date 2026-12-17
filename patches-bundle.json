@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T06:56:04",
-  "description": "amirgever - DeFit only. Includes Scheduled Sync and the original DeFit patches.",
-  "download_url": "https://github.com/amirgever/Morphe-Patches/releases/download/v1.12.0/defit.mpp",
+  "created_at": "2026-12-17T07:19:16",
+  "description": "amirgever - DeFit only. Daily, weekly and custom schedules with time or distance goals.",
+  "download_url": "https://github.com/amirgever/Morphe-Patches/releases/download/v1.13.0/defit.mpp",
   "signature_download_url": "",
-  "version": "1.12.0"
+  "version": "1.13.0"
 }
