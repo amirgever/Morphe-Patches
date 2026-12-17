@@ -50,12 +50,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-        if: steps.import.outputs.changed == 'true' || inputs.verify
       - name: Test scheduler, build, inspect catalog and patch fixture
         if: steps.import.outputs.changed == 'true' || inputs.verify
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
           bash scripts/build.sh
       - name: Package validated changes
         if: steps.import.outputs.changed == 'true'
